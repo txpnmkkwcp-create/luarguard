@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "libsql"
+  url      = env("DATABASE_URL")
+}
+
+model DashboardSession {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  keyId     Int?
+  role      String   // "admin" or "buyer"
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  key       DashboardKey? @relation(fields: [keyId], references: [id], onDelete: Cascade)
+}
+
+model DashboardKey {
+  id             Int      @id @default(autoincrement())
+  key            String   @unique
+  role           String   @default("buyer")
+  plan           String   @default("free")
+  status         String   @default("active")
+  panelId        Int?
+  createdAt      DateTime @default(now())
+  expiresAt      DateTime
+  createdBy      String   @default("system")
+  revokedAt      DateTime?
+  usedAt         DateTime?
+  usedByGuildId  String?
+  panel          Panel?   @relation(fields: [panelId], references: [id])
+  sessions       DashboardSession[]
+}
+
+model Panel {
+  id                Int      @id @default(autoincrement())
+  name              String   @unique
+  description       String?
+  status            String   @default("active")
+  guildId           String?
+  luaScript         String?
+  discordMessageId  String?
+  discordChannelId  String?
+  buyerRoleId       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @default(now())
+  dashboardKeys     DashboardKey[]
+  licenseKeys       LicenseKey[]
+}
+
+model LoginAttempt {
+  id        Int      @id @default(autoincrement())
+  key       String
+  ip        String
+  success   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model LicenseKey {
+  id              Int      @id @default(autoincrement())
+  key             String   @unique
+  panelId         Int?
+  plan            String   @default("free")
+  status          String   @default("active")
+  hwid            String?
+  discordUserId   String?
+  discordGuildId  String?
+  createdAt       DateTime @default(now())
+  expiresAt       DateTime?
+  lastUsedAt      DateTime?
+  panel           Panel?   @relation(fields: [panelId], references: [id])
+}
+
+model Log {
+  id          Int      @id @default(autoincrement())
+  guildId     String?
+  eventType   String?
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+model Execution {
+  id            Int      @id @default(autoincrement())
+  panelId       Int?
+  discordUserId String?
+  hwid          String?
+  ip            String?
+  status        String   @default("denied")
+  reason        String?
+  createdAt     DateTime @default(now())
+}
+
+model GuildSetting {
+  id             Int    @id @default(autoincrement())
+  guildId        String  @unique
+  dashboardKeyId Int?
+  createdAt      DateTime @default(now())
+}
